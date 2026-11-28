@@ -430,7 +430,7 @@ export class PostService {
           imageAlt: processedData.imageAlt ?? undefined,
           tags: Array.isArray(processedData.tags) ? processedData.tags : [],
           ...(blogCategoryIdResolved
-            ? { blogCategoryId: blogCategoryIdResolved }
+            ? { blogCategory: { connect: { id: blogCategoryIdResolved } } }
             : {}),
           author: {
             connect: { id: authorId },
