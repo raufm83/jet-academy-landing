@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { getAllCourses } from "@/utils/api/course";
 import { getContact } from "@/utils/api/contact";
 import BreadcrumbContextWrapper from "@/hooks/BreadcrumbContextWrapper";
-import { truncateTitle, htmlToDescription, buildAlternates } from "@/utils/seo";
+import { truncateTitle, htmlToDescription, buildLocalizedSlugAlternates } from "@/utils/seo";
 import Breadcrumbs from "@/components/views/landing/bread-crumbs/bread-crumbs";
 import { glossaryTermGraph, SITE } from "@/data/site-schema";
 import JsonLd from "@/components/seo/json-ld";
@@ -31,6 +31,7 @@ export async function generateMetadata({
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://jetacademy.az").replace(/\/$/, "");
 
   let termName = "";
+  let localizedSlugs: { az?: string; en?: string } = {};
   let termDefinition = "";
   try {
     const res = await fetch(
@@ -38,6 +39,7 @@ export async function generateMetadata({
     );
     if (res.ok) {
       const term = await res.json();
+      localizedSlugs = term.slug ?? {};
       termName = term.term[locale] || "";
       termDefinition = term.definition[locale] || "";
     }
@@ -46,7 +48,7 @@ export async function generateMetadata({
   }
 
   const rawPageTitle = locale == "az" ? termName + " " + t("whats") : locale == "en" ? t("whats") + " " + termName + "?"  : "Glossariy Termini | JET Academy";
-  const alternates = buildAlternates(`/glossary/term/${slug}`, locale, baseUrl);
+  const alternates = buildLocalizedSlugAlternates("/glossary/term", localizedSlugs, locale, baseUrl, slug);
 
   const rawDescription =
     termDefinition ||

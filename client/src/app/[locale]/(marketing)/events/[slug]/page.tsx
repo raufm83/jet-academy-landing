@@ -198,9 +198,9 @@ export async function generateMetadata({
       alternates: {
         canonical: canonicalUrl,
         languages: {
-          az: azCanonical,
-          en: enCanonical,
-          "x-default": azCanonical,
+          az: data.slug?.az ? azCanonical : undefined,
+          en: data.slug?.en ? enCanonical : undefined,
+          "x-default": data.slug?.az ? azCanonical : undefined,
         },
       },
       openGraph: {

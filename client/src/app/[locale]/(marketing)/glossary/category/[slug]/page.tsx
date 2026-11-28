@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import GlossaryTermList from "@/components/views/landing/glossary/glossary-term-list";
 import { getTranslations } from "next-intl/server";
-import { truncateTitle, truncateDescription, buildAlternates } from "@/utils/seo";
+import { truncateTitle, truncateDescription, buildLocalizedSlugAlternates } from "@/utils/seo";
 import { collectionPageGraph, SITE } from "@/data/site-schema";
 import JsonLd from "@/components/seo/json-ld";
 
@@ -27,12 +27,14 @@ export async function generateMetadata({
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://jetacademy.az").replace(/\/$/, "");
 
   let categoryName = "";
+  let localizedSlugs: { az?: string; en?: string } = {};
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/glossary-categories/slug/${slug}`
     );
     if (res.ok) {
       const category = await res.json();
+      localizedSlugs = category.slug ?? {};
       categoryName = category.name[locale] || "";
     }
   } catch (error) {
@@ -42,7 +44,7 @@ export async function generateMetadata({
   const rawPageTitle = categoryName
     ? `${categoryName} | Glossariy | JET Academy`
     : "Glossariy Kateqoriyası | JET Academy";
-  const alternates = buildAlternates(`/glossary/category/${slug}`, locale, baseUrl);
+  const alternates = buildLocalizedSlugAlternates("/glossary/category", localizedSlugs, locale, baseUrl, slug);
 
   const rawDescription =
     t("glossaryCategoryDescription", { category: categoryName }) ||

@@ -225,8 +225,8 @@ function RelatedPostCard({ post, locale, t, loadEager = false }: RelatedPostCard
   };
 
   const postUrl = post.slug[locale]
-    ? `/${getPostUrlPrefix(post.postType)}/${post.slug[locale]}`
-    : `/${getPostUrlPrefix(post.postType)}/${post.slug["az"] || post.id}`;
+    ? `/${locale}/${getPostUrlPrefix(post.postType)}/${post.slug[locale]}`
+    : `/az/${getPostUrlPrefix(post.postType)}/${post.slug.az || post.id}`;
 
   const readMoreText =
     t("readMore") || (locale === "az" ? "Daha çox oxu" : "Читать далее");

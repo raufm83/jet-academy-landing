@@ -4,6 +4,7 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig = {
   trailingSlash: false,
+  skipTrailingSlashRedirect: true,
   output: "standalone",
   compress: true,
   poweredByHeader: false,

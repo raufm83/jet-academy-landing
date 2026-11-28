@@ -225,8 +225,8 @@ export async function generateMetadata({
 
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://jetacademy.az").replace(/\/$/, "");
 
-    const azCanonical = `${baseUrl}/az${courseDetailPath("az", params.slug)}`;
-    const enCanonical = `${baseUrl}/en${courseDetailPath("en", params.slug)}`;
+    const azCanonical = `${baseUrl}/az${courseDetailPath("az", encodeURIComponent(data.slug?.az || params.slug))}`;
+    const enCanonical = `${baseUrl}/en${courseDetailPath("en", encodeURIComponent(data.slug?.en || params.slug))}`;
     const canonicalUrl = locale === "en" ? enCanonical : azCanonical;
     
     let rawTitle = data.metaTitle?.[locale];
@@ -278,9 +278,9 @@ export async function generateMetadata({
       alternates: {
         canonical: canonicalUrl,
         languages: {
-          az: azCanonical,
-          en: enCanonical,
-          "x-default": azCanonical,
+          az: data.slug?.az ? azCanonical : undefined,
+          en: data.slug?.en ? enCanonical : undefined,
+          "x-default": data.slug?.az ? azCanonical : undefined,
         },
       },
       openGraph: {
