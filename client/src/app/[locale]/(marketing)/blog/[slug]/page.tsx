@@ -208,8 +208,8 @@ export async function generateMetadata({
 
     const postTypeUrl = "blog";
 
-    const azCanonical = `${baseUrl}/az/${postTypeUrl}/${params.slug}`;
-    const enCanonical = `${baseUrl}/en/${postTypeUrl}/${params.slug}`;
+    const azCanonical = `${baseUrl}/az/${postTypeUrl}/${encodeURIComponent(data.slug?.az || params.slug)}`;
+    const enCanonical = `${baseUrl}/en/${postTypeUrl}/${encodeURIComponent(data.slug?.en || params.slug)}`;
     const canonicalUrl = locale === "en" ? enCanonical : azCanonical;
 
     const truncatedTitle = truncateTitle(data.title[locale]);
@@ -225,9 +225,9 @@ export async function generateMetadata({
       alternates: {
         canonical: canonicalUrl,
         languages: {
-          az: azCanonical,
-          en: enCanonical,
-          "x-default": azCanonical,
+          az: data.slug?.az ? azCanonical : undefined,
+          en: data.slug?.en ? enCanonical : undefined,
+          "x-default": data.slug?.az ? azCanonical : undefined,
         },
       },
       openGraph: {

@@ -30,20 +30,6 @@ async function fetchVacanciesForSitemap(): Promise<VacancyForSitemap[]> {
   }
 }
 
-function vacancySlugForSitemap(
-  v: VacancyForSitemap,
-  lang: string
-): string {
-  const s = v.slug || {};
-  const raw =
-    lang === "en"
-      ? s.en || s.az
-      : lang === "ru"
-        ? s.en || s.az
-        : s.az || s.en;
-  return ((raw || "").trim() || v.id) as string;
-}
-
 interface GlossaryCategory {
   id: string;
   name: {
@@ -70,6 +56,7 @@ interface GlossaryTerm {
   };
   categoryId: string;
   published: boolean;
+  updatedAt?: string;
   category: {
     name: {
       az: string;
@@ -127,7 +114,7 @@ async function getGlossaryTerms(): Promise<GlossaryTerm[]> {
 }
 
 export async function GET() {
-  const languages = ["az", "en", "ru"];
+  const languages = ["az", "en"] as const;
   const baseUrl = "https://jetacademy.az";
 
   const staticRoutes = [
@@ -146,10 +133,8 @@ export async function GET() {
   const feedbackSitemapEntries = [
     { lang: "az", route: "/reyler" },
     { lang: "en", route: "/feedback" },
-    { lang: "ru", route: "/feedback" },
   ].map(({ lang, route }) => ({
     url: `${baseUrl}/${lang}${route}`,
-    lastModified: new Date().toISOString(),
     changeFrequency: "weekly",
     priority: 0.5,
   }));
@@ -157,7 +142,6 @@ export async function GET() {
   const staticSitemapEntries = staticRoutes.flatMap((route) =>
     languages.map((lang) => ({
       url: `${baseUrl}/${lang}${route === "/" ? "" : route}`,
-      lastModified: new Date().toISOString(),
       changeFrequency:
         route === "/news" ||
           route === "/blog" ||
@@ -188,13 +172,11 @@ export async function GET() {
   );
   const localizedCoursesLandingEntries = languages.map((lang) => ({
     url: `${baseUrl}/${lang}${coursesListingPath(lang)}`,
-    lastModified: new Date().toISOString(),
     changeFrequency: "monthly",
     priority: 0.5,
   }));
   const localizedGalleryLandingEntries = languages.map((lang) => ({
     url: `${baseUrl}/${lang}${galleryListingPath(lang)}`,
-    lastModified: new Date().toISOString(),
     changeFrequency: "weekly",
     priority: 0.5,
   }));
@@ -242,7 +224,7 @@ export async function GET() {
         if (post.slug?.[lang as "az" | "en"]) {
           newsSitemapEntries.push({
             url: `${baseUrl}/${lang}/news/${encodeURIComponent(post.slug[lang as "az" | "en"] || "")}`,
-            lastModified: new Date(post.updatedAt || new Date()).toISOString(),
+            lastModified: formatLastModified(post.updatedAt),
             changeFrequency: "weekly",
             priority: 0.7,
           });
@@ -253,7 +235,7 @@ export async function GET() {
         if (post.slug?.[lang as "az" | "en"]) {
           offersSitemapEntries.push({
             url: `${baseUrl}/${lang}/offers/${encodeURIComponent(post.slug[lang as "az" | "en"] || "")}`,
-            lastModified: new Date(post.updatedAt || new Date()).toISOString(),
+            lastModified: formatLastModified(post.updatedAt),
             changeFrequency: "weekly",
             priority: 0.7,
           });
@@ -264,7 +246,7 @@ export async function GET() {
         if (post.slug?.[lang as "az" | "en"]) {
           eventsSitemapEntries.push({
             url: `${baseUrl}/${lang}/events/${encodeURIComponent(post.slug[lang as "az" | "en"] || "")}`,
-            lastModified: new Date(post.updatedAt || new Date()).toISOString(),
+            lastModified: formatLastModified(post.updatedAt),
             changeFrequency: "weekly",
             priority: 0.7,
           });
@@ -275,7 +257,7 @@ export async function GET() {
         if (blog.slug?.[lang as "az" | "en"]) {
           blogSitemapEntries.push({
             url: `${baseUrl}/${lang}/blog/${encodeURIComponent(blog.slug[lang as "az" | "en"] || "")}`,
-            lastModified: new Date(blog.updatedAt || new Date()).toISOString(),
+            lastModified: formatLastModified(blog.updatedAt),
             changeFrequency: "weekly",
             priority: 0.7,
           });
@@ -289,9 +271,7 @@ export async function GET() {
               lang,
               encodeURIComponent(course.slug[lang as "az" | "en"] || "")
             )}`,
-            lastModified: new Date(
-              course.updatedAt || new Date()
-            ).toISOString(),
+            lastModified: formatLastModified(course.updatedAt),
             changeFrequency: "weekly",
             priority: 0.8,
           });
@@ -303,9 +283,7 @@ export async function GET() {
           glossaryCategorySitemapEntries.push({
             url: `${baseUrl}/${lang}/glossary/category/${encodeURIComponent(category.slug[lang as "az" | "en"] || "")
               }`,
-            lastModified: new Date(
-              category.updatedAt || new Date()
-            ).toISOString(),
+            lastModified: formatLastModified(category.updatedAt),
             changeFrequency: "weekly",
             priority: 0.7,
           });
@@ -317,7 +295,7 @@ export async function GET() {
           glossaryTermSitemapEntries.push({
             url: `${baseUrl}/${lang}/glossary/term/${encodeURIComponent(term.slug[lang as "az" | "en"] || "")
               }`,
-            lastModified: new Date().toISOString(),
+            lastModified: formatLastModified(term.updatedAt),
             changeFrequency: "monthly",
             priority: 0.6,
           });
@@ -326,11 +304,11 @@ export async function GET() {
 
       // Vakansiyalar (tək səhifələr)
       for (const v of vacanciesList) {
-        const slug = vacancySlugForSitemap(v, lang);
+        const slug = v.slug?.[lang]?.trim();
         if (!slug) continue;
         vacancySitemapEntries.push({
           url: `${baseUrl}/${lang}/vacancies/${encodeURIComponent(slug)}`,
-          lastModified: new Date(v.updatedAt || new Date()).toISOString(),
+          lastModified: formatLastModified(v.updatedAt),
           changeFrequency: "weekly",
           priority: 0.65,
         });
@@ -364,13 +342,19 @@ export async function GET() {
   });
 }
 
+function formatLastModified(value?: string | Date) {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 function generateSitemapXml(entries: any[]) {
   const xmlItems = entries
     .map((entry) => {
       return `
       <url>
         <loc>${escapeXml(entry.url)}</loc>
-        <lastmod>${entry.lastModified}</lastmod>
+        ${entry.lastModified ? `<lastmod>${entry.lastModified}</lastmod>` : ""}
         <changefreq>${entry.changeFrequency}</changefreq>
         <priority>${entry.priority}</priority>
       </url>

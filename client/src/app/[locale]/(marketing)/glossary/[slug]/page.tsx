@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import GlossaryTermDetail from "@/components/views/landing/glossary/glossary-term-detail";
-import { truncateTitle, htmlToDescription, buildAlternates } from "@/utils/seo";
+import { truncateTitle, htmlToDescription, buildLocalizedSlugAlternates } from "@/utils/seo";
 import { staticPageGraph, SITE } from "@/data/site-schema";
 import JsonLd from "@/components/seo/json-ld";
 
@@ -33,7 +33,7 @@ export async function generateMetadata({
     return {
       title,
       description,
-      alternates: buildAlternates(`/glossary/term/${params.slug}`, locale, baseUrl),
+      alternates: buildLocalizedSlugAlternates("/glossary/term", term.slug ?? {}, locale, baseUrl, params.slug),
     };
   } catch (error) {
     console.error("Error generating metadata:", error);

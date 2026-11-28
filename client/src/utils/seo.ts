@@ -600,3 +600,23 @@ export function buildAlternates(
     },
   };
 }
+
+export function buildLocalizedSlugAlternates(
+  path: string,
+  slugs: { az?: string | null; en?: string | null },
+  locale: string,
+  baseUrl: string,
+  currentSlug: string
+) {
+  const url = (lang: string, slug: string) =>
+    `${baseUrl}/${lang}${path}/${encodeURIComponent(slug)}`;
+  const az = slugs.az && url("az", slugs.az);
+  const en = slugs.en && url("en", slugs.en);
+  return {
+    canonical: (locale === "en" ? en : az) || url(locale, currentSlug),
+    languages: {
+      ...(az && { az, "x-default": az }),
+      ...(en && { en }),
+    },
+  };
+}

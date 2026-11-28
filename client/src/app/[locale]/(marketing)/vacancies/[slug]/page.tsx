@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { permanentRedirect } from "next/navigation";
 import { Locale } from "@/i18n/request";
 import { getVacancyDetail } from "@/utils/api/vacancy";
-import { htmlToDescription, buildAlternates } from "@/utils/seo";
+import { htmlToDescription, buildLocalizedSlugAlternates } from "@/utils/seo";
 import JsonLd from "@/components/seo/json-ld";
 import FaqSection from "@/components/views/landing/faq/faq-section";
 import { getFaqByPage } from "@/utils/api/faq";
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: VacancySinglePageProps): Prom
   const description = htmlToDescription(vacancy.description[locale] || vacancy.description.az);
 
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://jetacademy.az").replace(/\/$/, "");
-  const alternates = buildAlternates(`/vacancies/${params.slug}`, locale, baseUrl);
+  const alternates = buildLocalizedSlugAlternates("/vacancies", vacancy.slug ?? {}, locale, baseUrl, params.slug);
 
   return {
     title: `${title} | JET Academy`,

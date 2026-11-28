@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "next-auth/middleware";
 import createIntlMiddleware from "next-intl/middleware";
+import { resolveSeoRedirect } from "./utils/seo-redirect";
 import { routing } from "./i18n/routing";
 import { getToken } from "next-auth/jwt";
 import { Role } from "@/types/enums";
@@ -222,7 +223,12 @@ const middlewares = withAuth(
     /** /ru/* → /en/* (ru locale artıq dəstəklənmir) */
     if (pathTrim.match(/^\/ru(\/|$)/)) {
       const newPath = pathTrim.replace(/^\/ru/, "/en");
-      return NextResponse.redirect(new URL(`${newPath}/`.replace(/\/+$/, "/"), request.url), 308);
+      return NextResponse.redirect(new URL(`${newPath}`.replace(/\/+$/, "/"), request.url), 308);
+    }
+
+    if (request.method === "GET" || request.method === "HEAD") {
+      const target = await resolveSeoRedirect(pathname, request.nextUrl.search);
+      if (target) return NextResponse.redirect(new URL(target, request.url), 301);
     }
 
     const feedbackLegacy = pathTrim.match(
@@ -240,7 +246,7 @@ const middlewares = withAuth(
         destSeg = "feedback";
       }
       if (destSeg && destSeg !== seg) {
-        return NextResponse.redirect(new URL(`/${loc}/${destSeg}/`, request.url), 308);
+        return NextResponse.redirect(new URL(`/${loc}/${destSeg}`, request.url), 308);
       }
     }
 
@@ -254,7 +260,7 @@ const middlewares = withAuth(
       const targetBase = loc === "az" ? "tedris-saheleri" : "courses";
       const targetPath = `/${loc}/${targetBase}${slug ? `/${slug}` : ""}`;
       if (`/${loc}/${seg}${slug ? `/${slug}` : ""}` !== targetPath) {
-        return NextResponse.redirect(new URL(`${targetPath}/`, request.url), 308);
+        return NextResponse.redirect(new URL(`${targetPath}`, request.url), 308);
       }
     }
 
@@ -264,7 +270,7 @@ const middlewares = withAuth(
       const seg = galleryLegacy[2];
       const targetBase = loc === "az" ? "dersden-goruntuler" : "gallery";
       if (seg !== targetBase) {
-        return NextResponse.redirect(new URL(`/${loc}/${targetBase}/`, request.url), 308);
+        return NextResponse.redirect(new URL(`/${loc}/${targetBase}`, request.url), 308);
       }
     }
 
@@ -324,6 +330,18 @@ const middlewares = withAuth(
       }
 
       return noStore(NextResponse.next());
+    }
+
+    if (pathname !== pathTrim) {
+      const url = request.nextUrl.clone();
+      url.pathname = pathTrim;
+      return NextResponse.redirect(url, 308);
+    }
+
+    if (!/^\/(az|en)(?:\/|$)/.test(pathTrim) && pathTrim !== "/") {
+      const url = request.nextUrl.clone();
+      url.pathname = `/az${pathTrim}`;
+      return NextResponse.redirect(url, 301);
     }
 
     // SEO: JSON-LD schema üçün layout-da pathname oxumaq

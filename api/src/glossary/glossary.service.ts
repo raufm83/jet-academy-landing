@@ -187,6 +187,7 @@ export class GlossaryService {
             slug: true,
             categoryId: true,
             published: true,
+            updatedAt: true,
             category: {
               select: {
                 name: true,
