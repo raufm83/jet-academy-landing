@@ -7,11 +7,14 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Request,
   UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
+import { getClientIp, RequestIpCooldown } from './request-ip-cooldown';
 import { RequestService } from './request.service';
 import {
   ApiTags,
@@ -32,6 +35,7 @@ import { Role, Language } from '@prisma/client';
 @Controller('requests')
 @ApiBearerAuth('JWT-auth')
 export class RequestController {
+  private readonly ipCooldown = new RequestIpCooldown();
   constructor(private readonly requestService: RequestService) {}
 
   @Get()
@@ -119,12 +123,18 @@ export class RequestController {
     type: CreateRequestDto,
   })
   @ApiResponse({ status: 400, description: 'Bad request - Invalid data' })
-  async createRequest(@Body() createRequestDto: CreateRequestDto) {
+  @ApiResponse({ status: 429, description: 'One successful request per IP per hour' })
+  async createRequest(
+    @Body() createRequestDto: CreateRequestDto,
+    @Req() req: ExpressRequest,
+  ) {
     const honeypot = createRequestDto[HONEYPOT_FIELD];
     if (typeof honeypot === 'string' && honeypot.trim() !== '') {
       throw new BadRequestException('Invalid request');
     }
-    return this.requestService.createRequest(createRequestDto);
+    return this.ipCooldown.run(getClientIp(req), () =>
+      this.requestService.createRequest(createRequestDto),
+    );
   }
 
   @Get(':id')
