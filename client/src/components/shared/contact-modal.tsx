@@ -146,7 +146,8 @@ export default function ContactModal() {
         error: (err) => {
           if (axios.isAxiosError(err)) {
             const ax = err as AxiosError<any>;
-            return ax.response?.data?.message || t("sendError");
+            const message = ax.response?.data?.message;
+            return message === "REQUEST_IP_COOLDOWN" ? t("ipCooldown") : message || t("sendError");
           }
           return t("unexpectedError");
         },
@@ -154,7 +155,7 @@ export default function ContactModal() {
       });
     } catch (err) {
       console.error("Error sending message:", err);
-      toast.error(t("unexpectedError"));
+
     }
   };
 

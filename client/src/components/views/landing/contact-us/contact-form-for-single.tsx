@@ -134,7 +134,8 @@ const ContactFormForSingle = ({
       console.error("Error sending message:", err);
       if (axios.isAxiosError(err)) {
         const error = err as AxiosError<any>;
-        toast.error(error.response?.data?.message || t("sendError"));
+        const message = error.response?.data?.message;
+        toast.error(message === "REQUEST_IP_COOLDOWN" ? t("ipCooldown") : message || t("sendError"));
       } else {
         toast.error(t("unexpectedError"));
       }
