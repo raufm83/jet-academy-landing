@@ -1,0 +1,33 @@
+.overlay {
+  animation: dismiss 250ms ease-out 1100ms forwards;
+}
+
+.progress {
+  animation: fill 1100ms ease-out both;
+}
+
+@keyframes dismiss {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation-duration: 1ms;
+  }
+
+  .progress {
+    animation: none;
+  }
+}

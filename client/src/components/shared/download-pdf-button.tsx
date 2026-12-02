@@ -1,8 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 import { FaFilePdf } from "react-icons/fa";
 
 const CONTENT_WIDTH_PX = 800;
@@ -169,7 +167,11 @@ export default function PdfDownloadButton({
     const modifiedElements: { el: HTMLElement; originalMargin: string }[] = [];
 
     try {
-      await waitForImages(element);
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import("jspdf"),
+        import("html2canvas"),
+        waitForImages(element),
+      ]);
 
       const contentDiv = element.querySelector(".pdf-render-content");
       if (contentDiv) {

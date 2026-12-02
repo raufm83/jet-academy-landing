@@ -18,7 +18,7 @@ import {
 } from "@/utils/intl/language-switch-target";
 
 const LOCALE_META: Record<string, { flag: string; label: string; ariaLabel: string; srLabel: string }> = {
-  az: { flag: "/flags/az.png",  label: "AZ", ariaLabel: "Azərbaycan dilinə keç",  srLabel: "Cari dil: Azərbaycan" },
+  az: { flag: "/flags/az-compact.webp",  label: "AZ", ariaLabel: "Azərbaycan dilinə keç",  srLabel: "Cari dil: Azərbaycan" },
   en: { flag: "/flags/uk.webp", label: "EN", ariaLabel: "Switch to English",       srLabel: "Current language: English" },
 };
 
