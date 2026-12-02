@@ -3,9 +3,62 @@ import { PrismaService } from 'src/prisma.service';
 import { CreateRequestDto } from './dto/create-request.dto';
 import { Prisma, RequestStatus } from '@prisma/client';
 
+const objectIdPattern = /^[a-f0-9]{24}$/i;
+
+function jsonObject(value: Prisma.JsonValue | undefined) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value
+    : undefined;
+}
+
+function displayTitle(value: Prisma.JsonValue | undefined) {
+  if (typeof value !== 'string') return undefined;
+  const title = value.trim();
+  return title && !objectIdPattern.test(title) ? title : undefined;
+}
+
+function unresolvedCourseId(value: Prisma.JsonValue | undefined) {
+  const info = jsonObject(value);
+  const id = info?.courseId;
+  if (info?.kind === 'course' && !displayTitle(info.courseTitle) &&
+      typeof id === 'string' && objectIdPattern.test(id)) {
+    return id.toLowerCase();
+  }
+  return undefined;
+}
+
 @Injectable()
 export class RequestService {
   constructor(private prisma: PrismaService) {}
+
+  private async resolveCourseTitles<T extends { additionalInfo: Prisma.JsonValue }>(
+    requests: T[],
+  ): Promise<T[]> {
+    const ids = [...new Set(requests.map(({ additionalInfo }) =>
+      unresolvedCourseId(additionalInfo),
+    ).filter((id): id is string => id !== undefined))];
+
+    if (!ids.length) return requests;
+
+    const courses = await this.prisma.course.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, title: true },
+    });
+    const titles = new Map(courses.map(({ id, title }) => {
+      const labels = jsonObject(title);
+      return [id, displayTitle(labels?.az) ?? displayTitle(labels?.en) ?? displayTitle(title)];
+    }));
+
+    return requests.map((request) => {
+      const id = unresolvedCourseId(request.additionalInfo);
+      const courseTitle = id && titles.get(id);
+      if (!courseTitle) return request;
+      return {
+        ...request,
+        additionalInfo: { ...jsonObject(request.additionalInfo), courseTitle },
+      };
+    });
+  }
 
   async createRequest(
     createRequestDto: Omit<
@@ -13,6 +66,10 @@ export class RequestService {
       'captchaA' | 'captchaB' | 'captchaAnswer'
     >,
   ) {
+    const [request] = await this.resolveCourseTitles([
+      { additionalInfo: createRequestDto.additionalInfo || {} },
+    ]);
+
     return this.prisma.request.create({
       data: {
         name: createRequestDto.name,
@@ -21,7 +78,7 @@ export class RequestService {
         childAge: createRequestDto.childAge,
         childLanguage: createRequestDto.childLanguage,
         status: RequestStatus.PENDING,
-        additionalInfo: createRequestDto.additionalInfo || {},
+        additionalInfo: request.additionalInfo,
       },
     });
   }
@@ -42,7 +99,7 @@ export class RequestService {
       ]);
 
       return {
-        items,
+        items: await this.resolveCourseTitles(items),
         meta: {
           total,
           page,
@@ -67,7 +124,7 @@ export class RequestService {
   }
 
   async findOne(id: string) {
-    return this.prisma.request.findUnique({
+    const request = await this.prisma.request.findUnique({
       where: { id },
       select: {
         id: true,
@@ -83,6 +140,9 @@ export class RequestService {
         additionalInfo: true,
       },
     });
+    if (!request) return request;
+    const [resolved] = await this.resolveCourseTitles([request]);
+    return resolved;
   }
 
   async markAsViewed(id: string, userName: string) {
