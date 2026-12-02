@@ -138,11 +138,12 @@ export default function RequestsPage() {
   }
 
   if (info.kind === "course") {
+    const title = typeof info.courseTitle === "string" ? info.courseTitle.trim() : "";
     return (
       <div className="flex flex-col">
         <Chip color="primary" variant="flat">Kurs</Chip>
         <span className="text-tiny text-default-500 mt-1">
-          {info.courseTitle ?? info.courseId}
+          {title && !/^[a-f0-9]{24}$/i.test(title) ? title : "Kurs adı tapılmadı"}
         </span>
       </div>
     );
