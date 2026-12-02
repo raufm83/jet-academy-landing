@@ -5,13 +5,12 @@ import "./globals.css";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { cookies } from "next/headers";
 import dynamic from "next/dynamic";
+import Preloader from "@/components/ui/preloader";
 
 const CopyProtection = dynamic(
   () => import("@/components/shared/copy-protection"),
   { ssr: false }
 );
-
-import Preloader from "@/components/ui/preloader";
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",

@@ -69,7 +69,7 @@ export default function HeroImage({
             src={resolved}
             alt={imageAlt || "Hero"}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 360px, (max-width: 1280px) 400px, 420px"
+            sizes="(min-width: 3500px) 560px, (min-width: 1536px) 460px, (min-width: 1280px) 420px, (min-width: 1024px) 400px, (min-width: 768px) 360px, (min-width: 640px) 320px, (min-width: 332px) 300px, calc(100vw - 32px)"
             priority
             fetchPriority="high"
             quality={75}

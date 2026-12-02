@@ -10,6 +10,7 @@ import { MdArrowRightAlt } from "react-icons/md";
 import PostCard from "../../post/card";
 import { Locale } from "@/i18n/request";
 
+const VISIBLE_POST_COUNT = 4;
 const HOMEPAGE_POST_TYPES = [PostType.NEWS, PostType.EVENT, PostType.BLOG] as const;
 
 export default async function Blogs() {
@@ -17,7 +18,10 @@ export default async function Blogs() {
     const [t, locale, ...results] = await Promise.all([
       getTranslations("blogs"),
       getLocale() as Promise<Locale>,
-      ...HOMEPAGE_POST_TYPES.map((type) => getPostsByType(type, 1, 100)),
+      ...HOMEPAGE_POST_TYPES.map((type) =>
+        // Events are paginated by event date, while the homepage sorts by creation date.
+        getPostsByType(type, 1, type === PostType.EVENT ? 100 : VISIBLE_POST_COUNT),
+      ),
     ]);
 
     const allItems: Post[] = results
@@ -29,7 +33,7 @@ export default async function Blogs() {
 
     if (allItems.length === 0) return null;
 
-    const visible = allItems.slice(0, 4);
+    const visible = allItems.slice(0, VISIBLE_POST_COUNT);
     const cardT = await getTranslations("postsPage");
 
     return (
