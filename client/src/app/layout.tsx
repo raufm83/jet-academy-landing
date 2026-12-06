@@ -1,5 +1,5 @@
 import type { Viewport } from "next";
-import { Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { GoogleTagManager } from "@next/third-parties/google";
@@ -16,11 +16,14 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-const manrope = Manrope({
+const manrope = localFont({
+  src: [
+    { path: "./fonts/manrope-400.woff2", weight: "400" },
+    { path: "./fonts/manrope-600.woff2", weight: "600" },
+    { path: "./fonts/manrope-700.woff2", weight: "700" },
+  ],
   display: "swap",
   preload: true,
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "600", "700"],
 });
 
 export default async function RootLayout({
