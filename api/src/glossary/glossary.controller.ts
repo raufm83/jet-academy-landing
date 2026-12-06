@@ -138,8 +138,7 @@ export class GlossaryController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RoleGuard)
-  @Roles(Role.ADMIN, Role.STAFF, Role.CONTENTMANAGER, Role.AUTHOR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Delete a glossary term' })
   remove(
     @Param('id') id: string,

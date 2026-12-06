@@ -877,7 +877,19 @@ export class PostService {
 
   async remove(id: string, userId?: string, userRole?: Role) {
     try {
-      await this.findOne(id, userId, userRole);
+      const post = await this.prisma.post.findUnique({
+        where: { id },
+        select: { authorId: true, postType: true },
+      });
+      if (!post) throw new NotFoundException(`Post with ID ${id} not found`);
+      const isOwner = Boolean(userId && post.authorId === userId);
+      const canDelete = userRole === Role.ADMIN ||
+        (post.postType === PostType.BLOG
+          ? isOwner
+          : userRole === Role.CONTENTMANAGER || (userRole === Role.AUTHOR && isOwner));
+      if (!canDelete) {
+        throw new ForbiddenException('You do not have permission to delete this post');
+      }
       await this.prisma.post.delete({ where: { id } });
       return { id };
     } catch (error) {

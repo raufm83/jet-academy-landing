@@ -302,7 +302,12 @@ export default function PostsPage() {
           </div>
         );
 
-      case "actions":
+      case "actions": {
+        const user = session?.user;
+        const isOwner = Boolean(user?.id && user.id === post.authorId);
+        const canDelete = user?.role === Role.ADMIN || (post.postType === PostType.BLOG
+          ? isOwner
+          : user?.role === Role.CONTENTMANAGER || (isAuthor && isOwner));
         return (
           <div className="flex items-center gap-2">
             <Tooltip content="Düzəliş et">
@@ -315,19 +320,22 @@ export default function PostsPage() {
                 <MdEdit className="text-default-400" size={20} />
               </Button>
             </Tooltip>
-            <Tooltip content="Sil" color="danger">
-              <Button
-                isIconOnly
-                variant="light"
-                size="sm"
-                onClick={() => handleDelete(post)}
-              >
-                <MdDelete className="text-danger" size={20} />
-              </Button>
-            </Tooltip>
+            {canDelete && (
+              <Tooltip content="Sil" color="danger">
+                <Button
+                  isIconOnly
+                  variant="light"
+                  size="sm"
+                  onClick={() => handleDelete(post)}
+                >
+                  <MdDelete className="text-danger" size={20} />
+                </Button>
+              </Tooltip>
+            )}
           </div>
         );
 
+      }
       default:
         return null;
     }

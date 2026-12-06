@@ -24,6 +24,8 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
+import { Role } from "@/types/enums";
 import api from "@/utils/api/axios";
 
 interface GlossaryTerm {
@@ -41,6 +43,7 @@ interface GlossaryTerm {
     en: string;
   };
   categoryId?: string;
+  authorId?: string;
   published: boolean;
   relatedTerms: string[];
   createdAt: string;
@@ -64,6 +67,7 @@ interface GlossaryResponse {
 
 export default function GlossaryDashboardPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [totalTerms, setTotalTerms] = useState(0);
   const [page, setPage] = useState(1);
@@ -248,7 +252,10 @@ export default function GlossaryDashboardPage() {
             </p>
           </div>
         );
-      case "actions":
+      case "actions": {
+        const user = session?.user;
+        const isOwner = Boolean(user?.id && user.id === term.authorId);
+        const canDelete = user?.role === Role.ADMIN || isOwner;
         return (
           <div className="flex items-center justify-center gap-2">
             <Tooltip content="Düzəliş et">
@@ -263,18 +270,21 @@ export default function GlossaryDashboardPage() {
                 <MdEdit className="text-default-400" size={20} />
               </Button>
             </Tooltip>
-            <Tooltip content="Sil" color="danger">
-              <Button
-                isIconOnly
-                variant="light"
-                size="sm"
-                onPress={() => handleDelete(term)}
-              >
-                <MdDelete className="text-danger" size={20} />
-              </Button>
-            </Tooltip>
+            {canDelete && (
+              <Tooltip content="Sil" color="danger">
+                <Button
+                  isIconOnly
+                  variant="light"
+                  size="sm"
+                  onPress={() => handleDelete(term)}
+                >
+                  <MdDelete className="text-danger" size={20} />
+                </Button>
+              </Tooltip>
+            )}
           </div>
         );
+      }
       default:
         return null;
     }
