@@ -510,12 +510,11 @@ export class PostController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RoleGuard)
-  @Roles(Role.ADMIN, Role.AUTHOR, Role.CONTENTMANAGER)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Delete post',
-    description: 'Deletes a specific post. Authors can only delete their own posts.',
+    description: 'Deletes a specific post. Blog posts can only be deleted by admins and their creators.',
   })
   @ApiParam({
     name: 'id',

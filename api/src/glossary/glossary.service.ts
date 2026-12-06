@@ -299,7 +299,7 @@ export class GlossaryService {
       if (!existingTerm) {
         throw new NotFoundException(`Glossary term with ID ${id} not found`);
       }
-      if (userRole === Role.AUTHOR && userId && existingTerm.authorId !== userId) {
+      if (userRole !== Role.ADMIN && (!userId || existingTerm.authorId !== userId)) {
         throw new ForbiddenException('You can only delete your own glossary terms');
       }
       await this.prisma.glossary.delete({ where: { id } });
