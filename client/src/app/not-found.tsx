@@ -1,7 +1,17 @@
+import { headers } from "next/headers";
+import { recordMissingPage, signSiteLinkPath } from "@/utils/site-links";
 import Link from "next/link";
 import { FaHome } from "react-icons/fa";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const requestHeaders = headers();
+  const path = requestHeaders.get("x-pathname");
+  const signature = requestHeaders.get("x-site-link-signature");
+  if (path && signature && signature === await signSiteLinkPath(path) && !requestHeaders.has("next-router-prefetch") &&
+      requestHeaders.get("purpose") !== "prefetch" &&
+      !requestHeaders.get("sec-purpose")?.includes("prefetch")) {
+    await recordMissingPage(path);
+  }
   return (
     <div className="h-[60vh] flex items-center justify-center">
       <div className="text-center space-y-6 px-4">

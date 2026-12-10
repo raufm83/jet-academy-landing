@@ -1,3 +1,4 @@
+import { getManagedRedirect, signSiteLinkPath } from "./utils/site-links";
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { NextRequest, NextResponse } from "next/server";
 import { withAuth } from "next-auth/middleware";
@@ -15,6 +16,7 @@ const ROUTE_PERMISSIONS = {
   COMMON: ["/dashboard/login"],
 
   ADMIN_ONLY: [
+    "/dashboard/site-links",
     "/dashboard/admin",
     "/dashboard/settings",
     "/dashboard/users",
@@ -202,6 +204,16 @@ const middlewares = withAuth(
     const pathname = request.nextUrl.pathname;
 
     const pathTrim = pathname.replace(/\/+$/, "") || pathname;
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        !/^\/(?:api|dashboard|_next)(?:\/|$)/i.test(pathTrim)) {
+      const destination = await getManagedRedirect(pathTrim);
+      if (destination) {
+        const response = NextResponse.redirect(new URL(destination, request.url), 301);
+        response.headers.set("Cache-Control", "no-store");
+        return response;
+      }
+    }
+
 
     /** /az/dashboard/... və /en/dashboard/... → /dashboard/... — əks halda auth bloku işləmir
      *  as-needed: az-da prefix yoxdur, amma köhnə /az/dashboard linkləri hələ gələ bilər */
@@ -347,6 +359,8 @@ const middlewares = withAuth(
     // SEO: JSON-LD schema üçün layout-da pathname oxumaq
     const newHeaders = new Headers(request.headers);
     newHeaders.set("x-pathname", pathname);
+    const signature = await signSiteLinkPath(pathname);
+    if (signature) newHeaders.set("x-site-link-signature", signature);
     const newReq = new NextRequest(request, { headers: newHeaders });
     
     return intlMiddleware(newReq);
