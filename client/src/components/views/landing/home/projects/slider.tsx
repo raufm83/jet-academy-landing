@@ -3,20 +3,27 @@ import ProjectCard from "@/components/views/landing/projects/project-card";
 import { ProjectResponse } from "@/types/student-projects";
 import { resolveOptimizedImageUrl } from "@/utils/optimized-image-url";
 import "swiper/css";
-import { Autoplay } from "swiper/modules";
+import "swiper/css/navigation";
+import { A11y, Autoplay, Navigation } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 
 interface SliderProps {
   data: ProjectResponse;
+  controls?: "az" | "en";
 }
 
-export default function ProjectSlider({ data }: SliderProps) {
+export default function ProjectSlider({ data, controls }: SliderProps) {
   return (
     <div className="pt-1 pb-4 4xl:py-6">
       <Swiper
-        modules={[Autoplay]}
-        autoplay={{ delay: 2000, disableOnInteraction: false }}
-        loop={data.items.length > 3}
+        modules={controls ? [Navigation, A11y] : [Autoplay]}
+        navigation={Boolean(controls)}
+        a11y={controls ? {
+          prevSlideMessage: controls === "az" ? "Əvvəlki rəy" : "Previous review",
+          nextSlideMessage: controls === "az" ? "Növbəti rəy" : "Next review",
+        } : undefined}
+        autoplay={controls ? false : { delay: 2000, disableOnInteraction: false }}
+        loop={!controls && data.items.length > 3}
         spaceBetween={24}
         breakpoints={{
           0: { slidesPerView: 1 },

@@ -1,8 +1,7 @@
 import SectionTitle from "@/components/shared/section-title";
-import ProjectCard from "@/components/views/landing/projects/project-card";
+import ProjectSlider from "@/components/views/landing/home/projects/slider";
 import { Project } from "@/types/student-projects";
 import api from "@/utils/api/axios";
-import { resolveOptimizedImageUrl } from "@/utils/optimized-image-url";
 
 async function fetchCourseReviews(courseId: string): Promise<Project[]> {
   try {
@@ -38,19 +37,7 @@ export default async function CourseReviews({
             : "Reviews from students who completed this course"
         }
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {reviews.map((project, index) => (
-          <ProjectCard
-            key={project.id}
-            imageUrl={resolveOptimizedImageUrl(project.imageUrl, "project")}
-            link={project.link}
-            title={project.title}
-            description={project.description}
-            category={project.category}
-            loadEager={index === 0}
-          />
-        ))}
-      </div>
+      <ProjectSlider data={{ items: reviews }} controls={isAz ? "az" : "en"} />
     </section>
   );
 }

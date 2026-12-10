@@ -54,6 +54,7 @@ export function getMenuItems(session: Session | null): MenuItem[] {
   ];
 
   const adminMenuItems: MenuItem[] = [
+    { name: "404 və yönləndirmələr", icon: <MdShield size={24} />, path: "/dashboard/site-links" },
     {
       name: "Sorğular",
       icon: <MdOutlineMessage size={24} />,

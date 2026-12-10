@@ -1,3 +1,4 @@
+import { SiteLinksModule } from './site-links/site-links.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -34,6 +35,7 @@ import { AdvantageModule } from './advantage/advantage.module';
       isGlobal: true,
     }),
     PrismaModule,
+    SiteLinksModule,
     AuthModule,
     UserModule,
     RequestModule,
