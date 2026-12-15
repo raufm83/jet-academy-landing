@@ -1,3 +1,4 @@
+import { recordDeletion } from 'src/deletion-audit/record-deletion';
 import {
   Injectable,
   NotFoundException,
@@ -877,21 +878,26 @@ export class PostService {
 
   async remove(id: string, userId?: string, userRole?: Role) {
     try {
-      const post = await this.prisma.post.findUnique({
-        where: { id },
-        select: { authorId: true, postType: true },
+      return await this.prisma.$transaction(async (tx) => {
+        const post = await tx.post.findUnique({
+          where: { id },
+          select: { authorId: true, postType: true, title: true },
+        });
+        if (!post) throw new NotFoundException(`Post with ID ${id} not found`);
+        const isOwner = Boolean(userId && post.authorId === userId);
+        const canDelete = userRole === Role.ADMIN ||
+          (post.postType === PostType.BLOG
+            ? isOwner
+            : userRole === Role.CONTENTMANAGER || (userRole === Role.AUTHOR && isOwner));
+        if (!canDelete) {
+          throw new ForbiddenException('You do not have permission to delete this post');
+        }
+        await recordDeletion(tx, userId, {
+          type: post.postType, id, title: post.title ?? '', authorId: post.authorId,
+        });
+        await tx.post.delete({ where: { id } });
+        return { id };
       });
-      if (!post) throw new NotFoundException(`Post with ID ${id} not found`);
-      const isOwner = Boolean(userId && post.authorId === userId);
-      const canDelete = userRole === Role.ADMIN ||
-        (post.postType === PostType.BLOG
-          ? isOwner
-          : userRole === Role.CONTENTMANAGER || (userRole === Role.AUTHOR && isOwner));
-      if (!canDelete) {
-        throw new ForbiddenException('You do not have permission to delete this post');
-      }
-      await this.prisma.post.delete({ where: { id } });
-      return { id };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         throw new Error(`Failed to delete post: ${error.message}`);
