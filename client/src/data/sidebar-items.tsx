@@ -54,6 +54,11 @@ export function getMenuItems(session: Session | null): MenuItem[] {
   ];
 
   const adminMenuItems: MenuItem[] = [
+    {
+      name: "Silmə jurnalı",
+      icon: <MdShield size={24} />,
+      path: "/dashboard/deletion-audit",
+    },
     { name: "404 və yönləndirmələr", icon: <MdShield size={24} />, path: "/dashboard/site-links" },
     {
       name: "Sorğular",

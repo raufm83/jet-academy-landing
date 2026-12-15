@@ -1,3 +1,4 @@
+import { recordDeletion } from 'src/deletion-audit/record-deletion';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -292,18 +293,23 @@ export class GlossaryService {
 
   async remove(id: string, userId?: string, userRole?: Role) {
     try {
-      const existingTerm = await this.prisma.glossary.findUnique({
-        where: { id },
-        select: { authorId: true },
+      return await this.prisma.$transaction(async (tx) => {
+        const existingTerm = await tx.glossary.findUnique({
+          where: { id },
+          select: { authorId: true, term: true },
+        });
+        if (!existingTerm) {
+          throw new NotFoundException(`Glossary term with ID ${id} not found`);
+        }
+        if (userRole !== Role.ADMIN && (!userId || existingTerm.authorId !== userId)) {
+          throw new ForbiddenException('You can only delete your own glossary terms');
+        }
+        await recordDeletion(tx, userId, {
+          type: 'GLOSSARY', id, title: existingTerm.term, authorId: existingTerm.authorId,
+        });
+        await tx.glossary.delete({ where: { id } });
+        return { id };
       });
-      if (!existingTerm) {
-        throw new NotFoundException(`Glossary term with ID ${id} not found`);
-      }
-      if (userRole !== Role.ADMIN && (!userId || existingTerm.authorId !== userId)) {
-        throw new ForbiddenException('You can only delete your own glossary terms');
-      }
-      await this.prisma.glossary.delete({ where: { id } });
-      return { id };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         throw new Error(`Failed to delete glossary term: ${error.message}`);

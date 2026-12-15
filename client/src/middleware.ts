@@ -16,6 +16,7 @@ const ROUTE_PERMISSIONS = {
   COMMON: ["/dashboard/login"],
 
   ADMIN_ONLY: [
+    "/dashboard/deletion-audit",
     "/dashboard/site-links",
     "/dashboard/admin",
     "/dashboard/settings",
