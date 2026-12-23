@@ -1,4 +1,5 @@
 "use client";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader, roleOptions } from "@/components/ui/admin-list-filters";
 import { Role } from "@/types/enums";
 import { User, UserResponse } from "@/types/user";
 import api from "@/utils/api/axios";
@@ -23,7 +24,7 @@ import {
 } from "@nextui-org/react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { MdAdd, MdDelete, MdEdit } from "react-icons/md";
 import { toast } from "sonner";
 
@@ -32,6 +33,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
@@ -56,25 +58,31 @@ export default function UsersPage() {
     HRMANAGER: "HR Manager",
   };
 
-  const fetchUsers = useCallback(async () => {
+  const fetchUsers = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
       const { data } = await api.get<UserResponse>(
-        `/users?page=${page}&limit=${rowsPerPage}`
+        `/users?page=${page}&limit=${rowsPerPage}`,
+        { params: filters, signal }
       );
+      if (signal.aborted) return;
       setUsers(data.items);
       setTotalUsers(data.meta.total);
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(data.meta.total / rowsPerPage))));
     } catch (error) {
+      if (signal.aborted) return;
+      setUsers([]);
+      setTotalUsers(0);
       toast.error("İstifadəçilər yüklənərkən xəta baş verdi");
       console.error("Error fetching users:", error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, rowsPerPage]);
+  });
 
   useEffect(() => {
     fetchUsers();
-  }, [fetchUsers]);
+  }, [fetchUsers, filters, page, rowsPerPage]);
 
   const handleDelete = async (user: User) => {
     setSelectedUser(user);
@@ -186,6 +194,14 @@ export default function UsersPage() {
           </Button>
         </div>
 
+        <AdminListFilters
+          fields={[
+            { key: "filterName", label: "İstifadəçi adı" },
+            { key: "filterRole", label: "Rol", options: roleOptions },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
+
         <Table
           aria-label="Users table"
           bottomContent={
@@ -196,7 +212,7 @@ export default function UsersPage() {
                 showShadow
                 color="warning"
                 page={page}
-                total={Math.ceil(totalUsers / rowsPerPage)}
+                total={Math.max(1, Math.ceil(totalUsers / rowsPerPage))}
                 onChange={(page) => setPage(page)}
               />
             </div>
@@ -214,6 +230,7 @@ export default function UsersPage() {
           </TableHeader>
           <TableBody
             items={users}
+            emptyContent="Nəticə tapılmadı"
             loadingContent={<div>Yüklənir...</div>}
             loadingState={loading ? "loading" : "idle"}
           >

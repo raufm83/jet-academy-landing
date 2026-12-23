@@ -1,3 +1,4 @@
+import { AdminListQuery } from 'src/utils/admin-list-filters';
 import {
   Controller,
   Get,
@@ -114,8 +115,9 @@ export class CourseController {
     )
     includeUnpublished: boolean,
     @Query('sortOrder') sortOrder?: string,
+    @Query() filters: AdminListQuery = {},
   ) {
-    return this.courseService.findAll(+page, +limit, includeUnpublished, sortOrder);
+    return this.courseService.findAll(+page, +limit, includeUnpublished, sortOrder, filters);
   }
 
   @Get('brief')

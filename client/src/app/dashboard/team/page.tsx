@@ -1,5 +1,6 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader } from "@/components/ui/admin-list-filters";
+import { useState, useEffect } from "react";
 import {
   Button,
   Modal,
@@ -46,30 +47,37 @@ export default function TeamMembersPage() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [totalMembers, setTotalMembers] = useState(0);
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [rowsPerPage] = useState(5);
   const [loading, setLoading] = useState(true);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
 
-  const fetchMembers = useCallback(async () => {
+  const fetchMembers = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
       const { data } = await api.get<TeamMembersResponse>(
-        `/team?page=${page}&limit=${rowsPerPage}`
+        `/team?page=${page}&limit=${rowsPerPage}`,
+        { params: filters, signal }
       );
+      if (signal.aborted) return;
       setMembers(data.items);
       setTotalMembers(data.meta.total);
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(data.meta.total / rowsPerPage))));
     } catch (error) {
+      if (signal.aborted) return;
+      setMembers([]);
+      setTotalMembers(0);
       toast.error("Komanda üzvləri yüklənə bilmədi");
       console.error("Komanda üzvlərini yükləmə xətası:", error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, rowsPerPage]);
+  });
 
   useEffect(() => {
     fetchMembers();
-  }, [fetchMembers]);
+  }, [fetchMembers, filters, page, rowsPerPage]);
 
   const handleDelete = async (member: TeamMember) => {
     setSelectedMember(member);
@@ -170,6 +178,7 @@ export default function TeamMembersPage() {
           </div>
         );
       case "order":
+        if (Object.keys(filters).length > 0) return <span className="text-tiny text-default-500" title="Sıralamanı dəyişmək üçün filtrləri təmizləyin">—</span>;
         return (
           <div className="flex flex-col gap-1 items-center">
             <Tooltip content="Yuxarı">
@@ -272,6 +281,16 @@ export default function TeamMembersPage() {
           </div>
         </div>
 
+        <AdminListFilters
+          fields={[
+            { key: "filterName", label: "Ad və soyad" },
+            { key: "filterBio", label: "Bioqrafiya" },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
+
+        {Object.keys(filters).length > 0 && <p className="mb-3 text-sm text-default-500">Sıralamanı dəyişmək üçün filtrləri təmizləyin.</p>}
+
         <Table
           aria-label="Komanda üzvləri cədvəli"
           bottomContent={
@@ -282,7 +301,7 @@ export default function TeamMembersPage() {
                 showShadow
                 color="warning"
                 page={page}
-                total={Math.ceil(totalMembers / rowsPerPage)}
+                total={Math.max(1, Math.ceil(totalMembers / rowsPerPage))}
                 onChange={(page) => setPage(page)}
               />
             </div>
@@ -300,6 +319,7 @@ export default function TeamMembersPage() {
           </TableHeader>
           <TableBody
             items={members}
+            emptyContent="Nəticə tapılmadı"
             loadingContent={<div>Yüklənir...</div>}
             loadingState={loading ? "loading" : "idle"}
           >

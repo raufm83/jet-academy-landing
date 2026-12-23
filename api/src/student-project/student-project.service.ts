@@ -1,3 +1,4 @@
+import { adminFilters, AdminListQuery, filteredPage, orderedRows, mongoObjectId } from 'src/utils/admin-list-filters';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateStudentProjectDto } from './dto/create-student-project.dto';
@@ -109,7 +110,9 @@ export class StudentProjectService {
     }
   }
 
-  async findAll(page = 1, limit = 10, categoryId?: string, order = 'asc', courseId?: string) {
+  async findAll(page = 1, limit = 10, categoryId?: string, order = 'asc', courseId?: string, filters: AdminListQuery = {}) {
+    const clauses = adminFilters.projects(filters);
+    const filtered = await filteredPage(this.prisma.studentProjects, clauses, { order: order === 'desc' ? -1 : 1 }, page, limit, clauses.length ? [...mongoObjectId('categoryId', categoryId), ...mongoObjectId('courseId', courseId)] : []);
     try {
       const skip = (page - 1) * limit;
       const whereClause = {
@@ -118,12 +121,12 @@ export class StudentProjectService {
       };
 
       const [total, items] = await Promise.all([
-        this.prisma.studentProjects.count({
+        filtered ? Promise.resolve(filtered.total) : this.prisma.studentProjects.count({
           where: whereClause,
         }),
         this.prisma.studentProjects.findMany({
-          where: whereClause,
-          skip,
+          where: filtered ? { ...whereClause, id: { in: filtered.ids } } : whereClause,
+          skip: filtered ? 0 : skip,
           take: limit,
           orderBy: { order: Prisma.SortOrder[order] },
           include: {
@@ -138,7 +141,7 @@ export class StudentProjectService {
       ]);
 
       return {
-        items,
+        items: orderedRows(items, filtered),
         meta: {
           total,
           page,
@@ -147,6 +150,7 @@ export class StudentProjectService {
         },
       };
     } catch (error) {
+      if (filtered) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error('Database query failed:', error);
       }

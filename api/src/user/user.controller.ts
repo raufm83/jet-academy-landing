@@ -1,3 +1,4 @@
+import { AdminListQuery } from 'src/utils/admin-list-filters';
 import {
   Body,
   Controller,
@@ -38,10 +39,11 @@ export class UserController {
   @ApiResponse({ status: 403, description: 'Forbidden - requires admin role' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
-  async findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
+  async findAll(@Query('page') page?: string, @Query('limit') limit?: string, @Query() filters: AdminListQuery = {}) {
     return this.userService.findAll(
       page ? parseInt(page) : 1,
       limit ? parseInt(limit) : 10,
+      filters,
     );
   }
 

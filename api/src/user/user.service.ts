@@ -1,3 +1,4 @@
+import { adminFilters, AdminListQuery, filteredPage, orderedRows } from 'src/utils/admin-list-filters';
 import {
   ConflictException,
   Injectable,
@@ -12,14 +13,17 @@ import { PrismaService } from 'src/prisma.service';
 export class UserService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(page = 1, limit = 10) {
+  async findAll(page = 1, limit = 10, filters: AdminListQuery = {}) {
+    const clauses = adminFilters.users(filters);
+    const filtered = await filteredPage(this.prisma.user, clauses, { createdAt: -1 }, page, limit, []);
     try {
       const skip = (page - 1) * limit;
 
       const [total, items] = await Promise.all([
-        this.prisma.user.count(),
+        filtered ? Promise.resolve(filtered.total) : this.prisma.user.count(),
         this.prisma.user.findMany({
-          skip,
+          ...(filtered ? { where: { id: { in: filtered.ids } } } : {}),
+          skip: filtered ? 0 : skip,
           take: limit,
           select: {
             id: true,
@@ -35,7 +39,7 @@ export class UserService {
       ]);
 
       return {
-        items,
+        items: orderedRows(items, filtered),
         meta: {
           total,
           page,
@@ -44,6 +48,7 @@ export class UserService {
         },
       };
     } catch (error) {
+      if (filtered) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error('Database query failed:', error);
       }

@@ -1,3 +1,4 @@
+import { AdminListQuery } from 'src/utils/admin-list-filters';
 import {
   Controller,
   Get,
@@ -49,8 +50,9 @@ export class StudentProjectController {
     @Query('limit') limit = 10,
     @Query('order') order = 'asc',
     @Query('courseId') courseId?: string,
+    @Query() filters: AdminListQuery = {},
   ) {
-    return this.studentProjectService.findAll(+page, +limit, undefined, order, courseId);
+    return this.studentProjectService.findAll(+page, +limit, undefined, order, courseId, filters);
   }
 
   @Get(':id')
