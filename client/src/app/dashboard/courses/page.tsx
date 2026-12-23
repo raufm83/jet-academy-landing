@@ -1,4 +1,5 @@
 "use client";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader, activeOptions } from "@/components/ui/admin-list-filters";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -55,6 +56,7 @@ export default function CoursesPage() {
   const [totalPages, setTotalPages] = useState<number | null>(null);
 
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [rowsPerPage] = useState(5);
 
   const [loading, setLoading] = useState(true);
@@ -112,20 +114,22 @@ export default function CoursesPage() {
     firstDetectDoneRef.current = true;
   };
 
-  const fetchCourses = useCallback(async () => {
+  const fetchCourses = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
 
-      const apiPage = effectiveApiPage(1);
+      const searching = Object.keys(filters).length > 0;
+      const apiPage = searching ? page : effectiveApiPage(1);
 
       const { data } = await backoff(() =>
         api.get<CoursesResponse>(
-          `/courses?page=${apiPage}&limit=${ADMIN_COURSES_LIST_LIMIT}&includeUnpublished=true&sortOrder=desc`,
-          { withCredentials: true }
+          `/courses?page=${apiPage}&limit=${searching ? rowsPerPage : ADMIN_COURSES_LIST_LIMIT}&includeUnpublished=true&sortOrder=desc`,
+          { withCredentials: true, params: filters, signal }
         )
       );
 
-      detectIndexing(1, data?.meta?.page);
+      if (signal.aborted) return;
+      if (!searching) detectIndexing(1, data?.meta?.page);
 
       const sorted = sortCoursesByOrderDesc(data?.items || []);
       setAllCoursesSorted(sorted);
@@ -135,19 +139,23 @@ export default function CoursesPage() {
       const lastPage = Math.max(1, Math.ceil(total / rowsPerPage));
       setPage((p) => Math.min(p, lastPage));
     } catch {
+      if (signal.aborted) return;
       setAllCoursesSorted([]);
       setTotalCourses(0);
       setTotalPages(null);
       toast.error("Kurslar yüklənə bilmədi");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [rowsPerPage, effectiveApiPage]);
+  });
 
+  const filteredList = Object.keys(filters).length > 0;
+  const requestedPage = filteredList ? page : 1;
   const courses = useMemo(() => {
+    if (filteredList) return allCoursesSorted;
     const start = (page - 1) * rowsPerPage;
     return allCoursesSorted.slice(start, start + rowsPerPage);
-  }, [allCoursesSorted, page, rowsPerPage]);
+  }, [allCoursesSorted, page, rowsPerPage, filteredList]);
 
   // Close modals and reset selections when page changes
   useEffect(() => {
@@ -172,7 +180,7 @@ export default function CoursesPage() {
 
   useEffect(() => {
     fetchCourses();
-  }, [fetchCourses]);
+  }, [fetchCourses, filters, requestedPage, rowsPerPage, effectiveApiPage]);
 
   useEffect(() => {
     fetchTeacherRoles();
@@ -445,6 +453,15 @@ export default function CoursesPage() {
             </Button>
           </div>
         </div>
+
+        <AdminListFilters
+          fields={[
+            { key: "filterTitle", label: "Başlıq" },
+            { key: "filterDescription", label: "Təsvir" },
+            { key: "filterStatus", label: "Status", options: activeOptions },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
 
         {loading ? (
           <div className="space-y-3">

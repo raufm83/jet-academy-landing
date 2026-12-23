@@ -1,3 +1,4 @@
+import { AdminListQuery } from 'src/utils/admin-list-filters';
 import {
   BadRequestException,
   Body,
@@ -97,8 +98,8 @@ export class RequestController {
     },
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async findAll(@Query('page') page = 1, @Query('limit') limit = 10) {
-    return this.requestService.findAll(page, limit);
+  async findAll(@Query('page') page = 1, @Query('limit') limit = 10, @Query() filters: AdminListQuery = {}) {
+    return this.requestService.findAll(page, limit, filters);
   }
 
   @Post()

@@ -1,3 +1,4 @@
+import { AdminListQuery } from 'src/utils/admin-list-filters';
 import {
   Body,
   Controller,
@@ -86,8 +87,9 @@ export class TeamController {
   findAll(
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
+    @Query() filters: AdminListQuery = {},
   ) {
-    return this.teamService.findAll(+page, +limit);
+    return this.teamService.findAll(+page, +limit, filters);
   }
 
   @Get('active')

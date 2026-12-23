@@ -1,4 +1,5 @@
 "use client";
+import AdminListFilters, { AdminFilterValues, roleOptions } from "@/components/ui/admin-list-filters";
 
 import { useEffect, useState } from "react";
 import { Button } from "@nextui-org/react";
@@ -38,16 +39,17 @@ const dateFormat = new Intl.DateTimeFormat("az-AZ", {
 
 export default function DeletionAuditPage() {
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [data, setData] = useState<AuditPage | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    api.get<AuditPage>("/deletion-audit", { params: { page }, signal: controller.signal })
+    api.get<AuditPage>("/deletion-audit", { params: { page, ...filters }, signal: controller.signal })
       .then(({ data }) => { if (!controller.signal.aborted) setData(data); })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
-  }, [page]);
+  }, [page, filters]);
 
   const changePage = (nextPage: number) => {
     setData(null);
@@ -58,6 +60,14 @@ export default function DeletionAuditPage() {
   return (
     <section className="w-full p-6">
       <h1 className="mb-4 text-2xl font-bold">Silmə jurnalı</h1>
+      <AdminListFilters
+        fields={[
+          { key: "filterName", label: "Silən şəxsin adı" },
+          { key: "filterRole", label: "Rol", options: roleOptions },
+        ]}
+        onApply={(next) => { setData(null); setError(false); setFilters(next); setPage(1); }}
+      />
+
       {error && <p role="alert">Jurnal yüklənmədi.</p>}
       {!error && !data && <p role="status">Yüklənir…</p>}
       {data && (

@@ -1,3 +1,4 @@
+import { adminFilters, AdminListQuery, filteredPage, orderedRows } from 'src/utils/admin-list-filters';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -95,14 +96,17 @@ export class TeamService {
     }
   }
 
-  async findAll(page = 1, limit = 10) {
+  async findAll(page = 1, limit = 10, filters: AdminListQuery = {}) {
+    const clauses = adminFilters.team(filters);
+    const filtered = await filteredPage(this.prisma.team, clauses, { order: 1 }, page, limit, []);
     try {
       const skip = (page - 1) * limit;
 
       const [total, items] = await Promise.all([
-        this.prisma.team.count(),
+        filtered ? Promise.resolve(filtered.total) : this.prisma.team.count(),
         this.prisma.team.findMany({
-          skip,
+          ...(filtered ? { where: { id: { in: filtered.ids } } } : {}),
+          skip: filtered ? 0 : skip,
           take: +limit,
           orderBy: {
             order: 'asc',
@@ -123,7 +127,7 @@ export class TeamService {
       ]);
 
       return {
-        items,
+        items: orderedRows(items, filtered),
         meta: {
           total,
           page,
@@ -132,6 +136,7 @@ export class TeamService {
         },
       };
     } catch (error) {
+      if (filtered) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error('Database query failed:', error);
       }
