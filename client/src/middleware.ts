@@ -206,7 +206,7 @@ const middlewares = withAuth(
 
     const pathTrim = pathname.replace(/\/+$/, "") || pathname;
     if ((request.method === "GET" || request.method === "HEAD") &&
-        !/^\/(?:api|dashboard|_next)(?:\/|$)/i.test(pathTrim)) {
+        !/^\/(?:[a-z]{2}\/)?(?:api|dashboard|_next|public|_vercel)(?:\/|$)/i.test(pathTrim)) {
       const destination = await getManagedRedirect(pathTrim);
       if (destination) {
         const response = NextResponse.redirect(new URL(destination, request.url), 301);
@@ -360,7 +360,8 @@ const middlewares = withAuth(
     // SEO: JSON-LD schema üçün layout-da pathname oxumaq
     const newHeaders = new Headers(request.headers);
     newHeaders.set("x-pathname", pathname);
-    const signature = await signSiteLinkPath(pathname);
+    newHeaders.delete("x-site-link-signature");
+    const signature = request.method === "GET" ? await signSiteLinkPath(pathname) : undefined;
     if (signature) newHeaders.set("x-site-link-signature", signature);
     const newReq = new NextRequest(request, { headers: newHeaders });
     

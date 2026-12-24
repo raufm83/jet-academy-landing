@@ -9,6 +9,7 @@ import {
   UploadedFile,
   UseGuards,
   UseInterceptors,
+  ValidationPipe,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ApiTags, ApiResponse, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
@@ -45,22 +46,10 @@ export class AuthController {
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async register(
-    @Body() body: any,
+    @Body(new ValidationPipe({ whitelist: true, transform: true })) createAuthDto: CreateAuthDto,
     @Request() req,
     @UploadedFile() avatar?: Express.Multer.File,
   ) {
-    const createAuthDto: CreateAuthDto = {
-      name: body.name || '',
-      surname: body.surname,
-      position: body.position,
-      nameEn: body.nameEn,
-      surnameEn: body.surnameEn,
-      positionEn: body.positionEn,
-      email: body.email || '',
-      password: body.password || '',
-      role: body.role || Role.USER,
-    };
-
     if (req.user.role === Role.STAFF && createAuthDto.role === Role.ADMIN) {
       throw new ForbiddenException('Staff cannot create admin users');
     }
@@ -92,7 +81,7 @@ export class AuthController {
   })
   @ApiResponse({ status: 400, description: 'Bad request' })
   async updateMe(
-    @Body() updateMeDto: UpdateMeDto,
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })) updateMeDto: UpdateMeDto,
     @Request() req,
     @UploadedFile() avatar?: Express.Multer.File,
   ) {

@@ -19,6 +19,7 @@ import { RoleGuard } from '../guards/role.guard';
 import { OptionalJwtAuthGuard } from '../guards/optional-jwt-auth.guard';
 import { Roles } from '../decorators/roles.decorator';
 import { Role } from '@prisma/client';
+import { GLOSSARY_EDITORS, mayReadDrafts } from '../utils/content-access';
 
 @ApiTags('Glossary')
 @Controller('glossary')
@@ -30,7 +31,7 @@ export class GlossaryController {
   @Roles(Role.ADMIN, Role.STAFF, Role.CONTENTMANAGER, Role.AUTHOR)
   @ApiOperation({ summary: 'Create a new glossary term' })
   create(@Body() createGlossaryDto: CreateGlossaryDto, @Request() req: { user?: { id: string; role: string } }) {
-    const authorId = req.user?.role === Role.AUTHOR ? req.user.id : undefined;
+    const authorId = req?.user?.role === Role.AUTHOR ? req.user.id : undefined;
     return this.glossaryService.create(createGlossaryDto, authorId);
   }
 
@@ -50,13 +51,13 @@ export class GlossaryController {
     @Query('includeUnpublished') includeUnpublished = false,
     @Query('search') search = '',
     @Query('categoryId') categoryId = '',
-    @Request() req: { user?: { id: string; role: Role } },
+    @Request() req?: { user?: { id: string; role: Role } },
   ) {
-    const authorId = req.user?.role === Role.AUTHOR ? req.user.id : undefined;
+    const authorId = req?.user?.role === Role.AUTHOR ? req.user.id : undefined;
     return this.glossaryService.findAll(
       +page,
       +limit,
-      includeUnpublished,
+      mayReadDrafts(includeUnpublished, req?.user?.role, GLOSSARY_EDITORS),
       letter,
       authorId,
       tag,
@@ -65,16 +66,19 @@ export class GlossaryController {
     );
   }
   @Get('brief')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get all glossary terms with brief information' })
   findAllBrief(
     @Query('limit') limit = 10,
     @Query('includeUnpublished') includeUnpublished = false,
     @Query('page') page = 1,
+    @Request() req?: { user?: { id: string; role: Role } },
   ) {
-    return this.glossaryService.findAllBrief(+limit, includeUnpublished, +page);
+    return this.glossaryService.findAllBrief(+limit, mayReadDrafts(includeUnpublished, req?.user?.role, GLOSSARY_EDITORS), +page, req?.user?.role === Role.AUTHOR ? req.user.id : undefined);
   }
 
   @Get('search')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Search glossary terms' })
   search(
     @Query('q') query: string,
@@ -83,6 +87,7 @@ export class GlossaryController {
     @Query('limit') limit = 10,
     @Query('categoryId') categoryId?: string,
     @Query('includeUnpublished') includeUnpublished = false,
+    @Request() req?: { user?: { id: string; role: Role } },
     @Query('prioritizeIds') prioritizeIds?: string,
   ) {
     const pIds = prioritizeIds ? prioritizeIds.split(',') : [];
@@ -92,8 +97,9 @@ export class GlossaryController {
       +page,
       +limit,
       categoryId,
-      String(includeUnpublished) === 'true',
+      mayReadDrafts(includeUnpublished, req?.user?.role, GLOSSARY_EDITORS),
       pIds,
+      req?.user?.role === Role.AUTHOR ? req.user.id : undefined,
     );
   }
 
@@ -115,9 +121,10 @@ export class GlossaryController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard, RoleGuard)
+  @Roles(...GLOSSARY_EDITORS)
   @ApiOperation({ summary: 'Get a specific glossary term' })
-  findOne(@Param('id') id: string) {
-    return this.glossaryService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: { user: { id: string; role: Role } }) {
+    return this.glossaryService.findOne(id, req.user.role === Role.AUTHOR ? req.user.id : undefined);
   }
 
   @Patch(':id')
@@ -127,23 +134,24 @@ export class GlossaryController {
   update(
     @Param('id') id: string,
     @Body() updateGlossaryDto: UpdateGlossaryDto,
-    @Request() req: { user?: { id: string; role: Role } },
+    @Request() req?: { user?: { id: string; role: Role } },
   ) {
     return this.glossaryService.update(
       id,
       updateGlossaryDto,
       req.user?.id,
-      req.user?.role as Role,
+      req?.user?.role as Role,
     );
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Roles(...GLOSSARY_EDITORS)
   @ApiOperation({ summary: 'Delete a glossary term' })
   remove(
     @Param('id') id: string,
-    @Request() req: { user?: { id: string; role: Role } },
+    @Request() req?: { user?: { id: string; role: Role } },
   ) {
-    return this.glossaryService.remove(id, req.user?.id, req.user?.role as Role);
+    return this.glossaryService.remove(id, req.user?.id, req?.user?.role as Role);
   }
 }

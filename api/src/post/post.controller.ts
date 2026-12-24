@@ -33,6 +33,7 @@ import { OptionalJwtAuthGuard } from 'src/guards/optional-jwt-auth.guard';
 import { RoleGuard } from 'src/guards/role.guard';
 import { Roles } from 'src/decorators/roles.decorator';
 import { Role, PostType } from '@prisma/client';
+import { POST_EDITORS, mayReadDrafts } from '../utils/content-access';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { UploadedFile } from '@nestjs/common';
 import { SharpPipe } from 'src/pipes/sharp.pipe';
@@ -224,12 +225,12 @@ export class PostController {
     @Request() req?: { user?: { id: string; role: string } },
   ) {
     const user = req?.user;
-    // Use query param authorId if provided, otherwise use authenticated user's id for AUTHOR role
-    const effectiveAuthorId = authorId || (user?.role === Role.AUTHOR ? user?.id : undefined);
+    // An author may never override their ownership restriction with a query parameter.
+    const effectiveAuthorId = user?.role === Role.AUTHOR ? user.id : authorId;
     return this.postService.findAll(
       page,
       limit,
-      includeUnpublished,
+      mayReadDrafts(includeUnpublished, user?.role as Role, POST_EDITORS),
       postType,
       includeBlogs,
       eventStatus,
@@ -309,7 +310,7 @@ export class PostController {
       type,
       +page,
       +limit,
-      includeUnpublished,
+      mayReadDrafts(includeUnpublished, user?.role as Role, POST_EDITORS),
       eventStatus,
       user?.id,
       user?.role as Role,

@@ -19,12 +19,14 @@ interface UpdateUserFormInputs {
   password?: string;
   role: Role;
   categoryId?: string;
+  avatar?: File;
 }
 
 export default function EditUserPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const { data: session } = useSession();
   const [isLoading, setIsLoading] = useState(true);
+  const [existingAvatar, setExistingAvatar] = useState<string | null>(null);
 
   const {
     register,
@@ -40,6 +42,7 @@ export default function EditUserPage({ params }: { params: { id: string } }) {
     const fetchUser = async () => {
       try {
         const { data } = await api.get(`/users/${params.id}`);
+        setExistingAvatar(data.profile?.avatarUrl || null);
         const isAuthor = data.role === Role.AUTHOR;
         const sl = data.profile?.socialLinks as {
           authorName?: { az?: string; en?: string };
@@ -73,12 +76,21 @@ export default function EditUserPage({ params }: { params: { id: string } }) {
 
   const onSubmit = async (data: UpdateUserFormInputs) => {
     try {
-      const payload = { ...data };
+      const { avatar, ...payload } = data;
       if (!payload.password) {
         delete payload.password;
       }
 
-      const response = await api.patch(`/users/${params.id}`, payload);
+      let body: typeof payload | FormData = payload;
+      if (avatar) {
+        const multipart = new FormData();
+        Object.entries(payload).forEach(([key, value]) => {
+          if (value !== undefined) multipart.append(key, String(value));
+        });
+        multipart.append("avatar", avatar);
+        body = multipart;
+      }
+      const response = await api.patch(`/users/${params.id}`, body);
 
       if (response.status === 200) {
         toast.success("İstifadəçi məlumatları yeniləndi");
@@ -104,6 +116,7 @@ export default function EditUserPage({ params }: { params: { id: string } }) {
   return (
     <UsersForm
       mode="edit"
+      existingAvatar={existingAvatar}
       onSubmit={onSubmit}
       register={register}
       control={control}

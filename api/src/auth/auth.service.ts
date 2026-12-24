@@ -180,10 +180,10 @@ export class AuthService {
       nameEn,
       surnameEn,
       positionEn,
-      ...rest
     } = updateMeDto;
 
-    const data: any = { ...rest };
+    // Self-service settings must never accept database fields such as role or id.
+    const data: any = {};
     if (typeof updateMeDto.name === 'string') {
       const fullName =
         surname !== undefined

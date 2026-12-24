@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Button,
   Modal,
@@ -85,6 +85,8 @@ export default function GlossaryDashboardPage() {
   const [categories, setCategories] = useState<{id: string, name: {az: string}}[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
+  const latestRequest = useRef(0);
+
   const fetchCategories = useCallback(async () => {
     try {
       const { data } = await api.get("/glossary-categories");
@@ -95,19 +97,24 @@ export default function GlossaryDashboardPage() {
   }, []);
 
   const fetchTerms = useCallback(async () => {
+    const request = ++latestRequest.current;
     try {
       setLoading(true);
-      const catParam = selectedCategory !== "all" ? `&categoryId=${selectedCategory}` : "";
-      const { data } = await api.get<GlossaryResponse>(
-        `/glossary?page=${page}&limit=${rowsPerPage}&includeUnpublished=${includeUnpublished}&search=${debouncedSearch}${catParam}`
-      );
+      const { data } = await api.get<GlossaryResponse>("/glossary", { params: {
+        page, limit: rowsPerPage, includeUnpublished, search: debouncedSearch,
+        categoryId: selectedCategory === "all" ? undefined : selectedCategory,
+      } });
+      if (request !== latestRequest.current) return;
+      const lastPage = Math.max(1, Math.ceil(data.meta.total / rowsPerPage));
+      if (page > lastPage) { setPage(lastPage); return; }
       setTerms(data.items);
       setTotalTerms(data.meta.total);
     } catch (error) {
+      if (request !== latestRequest.current) return;
       toast.error("Terminlər yüklənə bilmədi");
       console.error("Terminləri yükləmə xətası:", error);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [page, rowsPerPage, includeUnpublished, debouncedSearch, selectedCategory]);
 
@@ -306,7 +313,7 @@ export default function GlossaryDashboardPage() {
             <Input
               isClearable
               className="w-full sm:max-w-[300px]"
-              placeholder="Termin və ya tərif axtar..."
+              placeholder="Termin adına görə axtar..."
               value={searchQuery}
               onValueChange={setSearchQuery}
             />

@@ -8,6 +8,7 @@ import {
   Patch,
   Query,
   UseGuards,
+  UseInterceptors, UploadedFile, BadRequestException, ValidationPipe,
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { JwtAuthGuard } from 'src/guards/jwt-auth.guard';
@@ -21,6 +22,9 @@ import {
   ApiQuery,
   ApiParam,
 } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { multerConfig } from 'src/multer/config';
+import { SharpPipe } from 'src/pipes/sharp.pipe';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 @ApiTags('Users')
@@ -58,13 +62,24 @@ export class UserController {
   }
 
   @Patch(':id')
+  @UseInterceptors(FileInterceptor('avatar', multerConfig))
   @Roles(Role.ADMIN)
   @ApiResponse({ status: 200, description: 'User updated successfully' })
   @ApiResponse({ status: 403, description: 'Forbidden - requires admin role' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @ApiParam({ name: 'id', required: true, description: 'User ID' })
-  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.userService.update(id, updateUserDto);
+  async update(
+    @Param('id') id: string,
+    @Body(new ValidationPipe({ whitelist: true, transform: true })) updateUserDto: UpdateUserDto,
+    @UploadedFile() avatar?: Express.Multer.File,
+  ) {
+    let avatarUrl: string | undefined;
+    if (avatar) {
+      const filename = await new SharpPipe('profile', 800).transform(avatar);
+      if (!filename) throw new BadRequestException('Profil şəkli saxlanılmadı');
+      avatarUrl = `profile/${filename}`;
+    }
+    return this.userService.update(id, updateUserDto, avatarUrl);
   }
 
   @Delete(':id')

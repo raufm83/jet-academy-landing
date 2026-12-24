@@ -7,7 +7,7 @@ import { CreateGlossaryDto } from './dto/create-glossary.dto';
 import { UpdateGlossaryDto } from './dto/update-glossary.dto';
 
 const normalizeText = (text: string): string => {
-  if (!text) return '';
+  if (typeof text !== 'string') return '';
   const charMap: Record<string, string> = {
     'ü': 'u', 'ö': 'o', 'ğ': 'g', 'ı': 'i', 'ə': 'e', 'ş': 's', 'ç': 'c',
     'Ü': 'u', 'Ö': 'o', 'Ğ': 'g', 'I': 'i', 'Ə': 'e', 'Ş': 's', 'Ç': 'c',
@@ -127,15 +127,9 @@ export class GlossaryService {
         filteredItems = filteredItems.filter((item) => {
           const termAz = normalizeText(item.term?.az);
           const termEn = normalizeText(item.term?.en);
-          const defAz = normalizeText(item.definition?.az);
-          const defEn = normalizeText(item.definition?.en);
-          const itemTags = extractAllTagStrings(item.tags).map(normalizeText);
           return (
             termAz.includes(lowerSearch) ||
-            termEn.includes(lowerSearch) ||
-            defAz.includes(lowerSearch) ||
-            defEn.includes(lowerSearch) ||
-            itemTags.some((t) => t.includes(lowerSearch))
+            termEn.includes(lowerSearch)
           );
         });
       }
@@ -169,10 +163,12 @@ export class GlossaryService {
     }
   }
 
-  async findAllBrief(limit = 10, includeUnpublished = false, page = 1) {
+  async findAllBrief(limit = 10, includeUnpublished = false, page = 1, authorId?: string) {
     try {
       const skip = (page - 1) * limit;
-      const whereClause = includeUnpublished ? {} : { published: true };
+      const whereClause: Prisma.GlossaryWhereInput = includeUnpublished
+        ? authorId ? { OR: [{ published: true }, { authorId }] } : {}
+        : { published: true };
 
       const [total, items] = await Promise.all([
         this.prisma.glossary.count({
@@ -226,7 +222,7 @@ export class GlossaryService {
     }
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, authorId?: string) {
     const glossaryTerm = await this.prisma.glossary.findUnique({
       where: { id },
       include: {
@@ -239,6 +235,9 @@ export class GlossaryService {
       throw new NotFoundException(`Glossary term with ID ${id} not found`);
     }
 
+    if (authorId && glossaryTerm.authorId !== authorId) {
+      throw new ForbiddenException("You can only view your own glossary terms");
+    }
     return glossaryTerm;
   }
 
@@ -459,14 +458,16 @@ export class GlossaryService {
     categoryId?: string,
     includeUnpublished = false,
     prioritizeIds: string[] = [],
+    authorId?: string,
   ) {
     try {
       const skip = (page - 1) * limit;
-      const lowerQuery = query ? query.toLowerCase() : '';
-      const lowerTag = tag ? tag.toLowerCase().trim() : '';
+      const lowerQuery = normalizeText((query || '').trim());
+      const lowerTag = normalizeText((tag || '').trim());
 
-      // Simple whereClause - just check published status
-      const whereClause: any = includeUnpublished ? {} : { published: true };
+      const whereClause: Prisma.GlossaryWhereInput = includeUnpublished
+        ? authorId ? { OR: [{ published: true }, { authorId }] } : {}
+        : { published: true };
 
       const allItems = await this.prisma.glossary.findMany({
         where: whereClause,
@@ -482,23 +483,9 @@ export class GlossaryService {
 
         if (!lowerQuery) return true;
 
-            const termAz = normalizeText(item.term?.az);
-            const termEn = normalizeText(item.term?.en);
-            const defAz = normalizeText(item.definition?.az);
-            const defEn = normalizeText(item.definition?.en);
-            const categoryAz = normalizeText(item.category?.name?.az);
-            const categoryEn = normalizeText(item.category?.name?.en);
-
-            return (
-              termAz.includes(lowerQuery) ||
-              termEn.includes(lowerQuery) ||
-              defAz.includes(lowerQuery) ||
-              defEn.includes(lowerQuery) ||
-              categoryAz.includes(lowerQuery) ||
-              categoryEn.includes(lowerQuery) ||
-              allTags.some((t) => normalizeText(t).includes(lowerQuery))
-            );
-          });
+        return normalizeText(item.term?.az).includes(lowerQuery) ||
+          normalizeText(item.term?.en).includes(lowerQuery);
+      });
 
       // Sort by priority, category, and alphabetical
       filtered.sort((a, b) => {

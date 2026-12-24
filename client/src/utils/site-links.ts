@@ -14,11 +14,11 @@ async function loadRules(base: string, secret: string) {
       cache: "no-store",
       signal: AbortSignal.timeout(1000),
     });
-    if (!response.ok) return;
+    if (!response.ok) { rules.clear(); return; }
     const redirects: Redirect[] = await response.json();
     rules = new Map(redirects.map(({ path, target }) => [path, target]));
   } catch {
-    // A failed lookup must not block normal navigation.
+    rules.clear(); // A failed lookup must not block normal navigation or retain stale redirects.
   }
 }
 
