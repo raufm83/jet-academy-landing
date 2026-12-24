@@ -1,3 +1,4 @@
+import { profileAvatarSrc } from "@/utils/profile-avatar";
 import { Role } from "@/types/enums";
 import { Button, Card, Input, Select, SelectItem } from "@nextui-org/react";
 import { motion } from "framer-motion";
@@ -18,6 +19,7 @@ import { useState, useRef } from "react";
 
 interface UsersFormProps {
   mode: "create" | "edit";
+  existingAvatar?: string | null;
   onSubmit: (data: any) => Promise<void>;
   register: any;
   control: any;
@@ -33,6 +35,7 @@ interface UsersFormProps {
 
 export default function UsersForm({
   mode,
+  existingAvatar,
   onSubmit,
   register,
   control,
@@ -74,6 +77,8 @@ export default function UsersForm({
 
   const [showPassword, setShowPassword] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const savedAvatar = profileAvatarSrc(existingAvatar);
+  const displayedAvatar = avatarPreview || savedAvatar;
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const passwordValue: string =
@@ -310,11 +315,11 @@ export default function UsersForm({
                     </label>
                   </div>
                   <div className="flex items-center gap-4">
-                    {avatarPreview && (
+                    {displayedAvatar && (
                       <div className="relative h-20 w-20 rounded-full overflow-hidden border-2 border-jsyellow/30 bg-gray-100 shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={avatarPreview}
+                          src={displayedAvatar}
                           alt="Önizləmə"
                           className="w-full h-full object-cover"
                         />
@@ -353,7 +358,7 @@ export default function UsersForm({
                         onPress={() => avatarInputRef.current?.click()}
                         isDisabled={isSubmitting}
                       >
-                        {avatarPreview ? "Şəkli dəyiş" : "Şəkil yüklə"}
+                        {displayedAvatar ? "Şəkli dəyiş" : "Şəkil yüklə"}
                       </Button>
                     </div>
                   </div>

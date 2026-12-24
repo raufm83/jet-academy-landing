@@ -23,6 +23,8 @@ import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 import { ApiTags, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../guards/optional-jwt-auth.guard';
+import { COURSE_EDITORS, mayReadDrafts } from '../utils/content-access';
 import { RoleGuard } from '../guards/role.guard';
 import { Roles } from '../decorators/roles.decorator';
 import { Role } from '@prisma/client';
@@ -103,6 +105,7 @@ export class CourseController {
   }
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get all courses' })
   findAll(
     @Query('page') page = 1,
@@ -115,12 +118,14 @@ export class CourseController {
     )
     includeUnpublished: boolean,
     @Query('sortOrder') sortOrder?: string,
+    @Req() req?: { user?: { role: Role } },
     @Query() filters: AdminListQuery = {},
   ) {
-    return this.courseService.findAll(+page, +limit, includeUnpublished, sortOrder, filters);
+    return this.courseService.findAll(+page, +limit, mayReadDrafts(includeUnpublished, req?.user?.role, COURSE_EDITORS), sortOrder, filters);
   }
 
   @Get('brief')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get all courses with brief information' })
   findAllBrief(
     @Query('limit') limit = 10,
@@ -132,8 +137,9 @@ export class CourseController {
     includeUnpublished: boolean,
     @Query('page') page = 1,
     @Query('sortOrder') sortOrder?: string,
+    @Req() req?: { user?: { role: Role } },
   ) {
-    return this.courseService.findAllBrief(+limit, includeUnpublished, +page, sortOrder);
+    return this.courseService.findAllBrief(+limit, mayReadDrafts(includeUnpublished, req?.user?.role, COURSE_EDITORS), +page, sortOrder);
   }
 
   @Get('slug/:slug')
@@ -144,6 +150,7 @@ export class CourseController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard, RoleGuard)
+  @Roles(...COURSE_EDITORS)
   @ApiOperation({ summary: 'Get a specific course' })
   findOne(@Param('id') id: string) {
     return this.courseService.findOne(id);

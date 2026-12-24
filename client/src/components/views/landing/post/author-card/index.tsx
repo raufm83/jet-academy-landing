@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { profileAvatarSrc } from "@/utils/profile-avatar";
 import { Post } from "@/types/post";
 
 interface PostAuthorCardProps {
@@ -19,6 +21,7 @@ function getNamePart(
 }
 
 export default function PostAuthorCard({ author, authorLabel = "Müəllif", locale = "az" }: PostAuthorCardProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!author) return null;
 
   const avatarUrl = author.profile?.avatarUrl;
@@ -35,13 +38,7 @@ export default function PostAuthorCard({ author, authorLabel = "Müəllif", loca
   const displayName =
     first || last ? [first, last].filter(Boolean).join(" ") : author.name || "";
 
-  // Same as team/gallery and working code: CDN + avatarUrl (API returns "profile/filename.webp")
-  const cdn = process.env.NEXT_PUBLIC_CDN_URL || "";
-  const imgSrc = avatarUrl
-    ? cdn && !avatarUrl.startsWith("http")
-      ? `${cdn}/${avatarUrl}`
-      : avatarUrl
-    : null;
+  const imgSrc = profileAvatarSrc(avatarUrl);
 
   return (
     <section
@@ -50,17 +47,13 @@ export default function PostAuthorCard({ author, authorLabel = "Müəllif", loca
     >
       <div className="flex items-center gap-4">
         <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-gray-200">
-          {imgSrc ? (
+          {imgSrc && failedSrc !== imgSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={imgSrc}
               alt={displayName}
               className="h-full w-full object-cover"
-              onError={(e) => {
-                const t = e.target as HTMLImageElement;
-                t.onerror = null;
-                t.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
-              }}
+              onError={() => setFailedSrc(imgSrc)}
             />
           ) : (
             <div

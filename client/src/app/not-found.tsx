@@ -13,7 +13,7 @@ export default async function NotFound() {
     await recordMissingPage(path);
   }
   return (
-    <div className="h-[60vh] flex items-center justify-center">
+    <div data-site-link-not-found="true" className="h-[60vh] flex items-center justify-center">
       <div className="text-center space-y-6 px-4">
         <div className="space-y-2">
           <h1 className="text-6xl font-bold text-gray-900">404</h1>

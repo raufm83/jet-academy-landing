@@ -84,7 +84,7 @@ export class UserService {
     return user;
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto) {
+  async update(id: string, updateUserDto: UpdateUserDto, avatarUrl?: string) {
     const existingUser = await this.prisma.user.findUnique({
       where: { id },
       include: { profile: true },
@@ -135,6 +135,8 @@ export class UserService {
     const role = updateUserDto.role ?? existingUser.role;
     const isAuthor = role === 'AUTHOR';
 
+    const profileData: { avatarUrl?: string; profession?: string | null; socialLinks?: Prisma.InputJsonValue } = {};
+    if (avatarUrl !== undefined) profileData.avatarUrl = avatarUrl;
     if (isAuthor && (surname !== undefined || position !== undefined || nameEn !== undefined || surnameEn !== undefined || positionEn !== undefined)) {
       const authorMeta = {
         authorName: {
@@ -150,46 +152,13 @@ export class UserService {
           en: (positionEn?.trim() ?? (sl?.authorPosition as any)?.en ?? '').trim(),
         },
       };
-      const updatedUser = await this.prisma.user.update({
-        where: { id },
-        data,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          createdAt: true,
-          profile: { select: { id: true } },
-        },
-      });
-      if (updatedUser.profile) {
-        await this.prisma.profile.update({
-          where: { userId: id },
-          data: {
-            socialLinks: authorMeta as any,
-            ...(position !== undefined && { profession: position.trim() || null }),
-          },
-        });
-      } else {
-        await this.prisma.profile.create({
-          data: {
-            userId: id,
-            socialLinks: authorMeta as any,
-            ...(position && { profession: position.trim() }),
-          },
-        });
-      }
-      return this.prisma.user.findUnique({
-        where: { id },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          createdAt: true,
-          profile: true,
-        },
-      });
+      profileData.socialLinks = { ...sl, ...authorMeta };
+      if (position !== undefined) profileData.profession = position.trim() || null;
+    }
+    if (Object.keys(profileData).length) {
+      data.profile = {
+        upsert: { create: profileData, update: profileData },
+      };
     }
 
     return this.prisma.user.update({

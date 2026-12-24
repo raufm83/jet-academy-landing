@@ -1,3 +1,4 @@
+import { POST_EDITORS, mayReadDrafts } from '../utils/content-access';
 import { recordDeletion } from 'src/deletion-audit/record-deletion';
 import {
   Injectable,
@@ -645,6 +646,9 @@ export class PostService {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
 
+    if (!post.published && !mayReadDrafts(true, userRole, POST_EDITORS)) {
+      throw new NotFoundException(`Post with ID ${id} not found`);
+    }
     if (userRole === Role.AUTHOR && userId && post.authorId !== userId) {
       throw new ForbiddenException('You can only view your own posts');
     }

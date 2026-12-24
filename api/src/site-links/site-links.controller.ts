@@ -23,8 +23,9 @@ function publicPath(value: unknown, allowRoot = false): string {
   const url = new URL(value, 'https://jetacademy.az');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (url.pathname !== value ||
-      decoded.startsWith('//') || /[\\?#\s\u0000-\u001f\u007f]/u.test(decoded) ||
-      /^(?:\/(?:az|en|ru))?\/(?:api|dashboard|_next)(?:\/|$)/i.test(decoded) ||
+      decoded.startsWith('//') ||
+      /^\/(?:robots\.txt|favicon\.ico|sitemap(?:-[^/]*)?\.xml)$/i.test(decoded) || /[\\?#\s\u0000-\u001f\u007f]/u.test(decoded) ||
+      /^(?:\/(?:az|en|ru))?\/(?:api|dashboard|_next|public|_vercel)(?:\/|$)/i.test(decoded) ||
       (!allowRoot && /^\/(?:az|en|ru)?$/i.test(path))) {
     throw new BadRequestException('Use a public page path');
   }
@@ -101,6 +102,10 @@ export class SiteLinksController {
   async saveRedirect(@Body('path') source: unknown, @Body('target') destination: unknown) {
     const path = publicPath(source);
     const target = publicPath(destination, true);
+    const existing = await this.prisma.siteLink.findUnique({ where: { path } });
+    if (!existing || (!existing.target && (existing.dismissed || existing.hits < 1))) {
+      throw new BadRequestException('Choose a recorded 404 link');
+    }
     const visited = new Set([path]);
     let next: string | null | undefined = target;
     while (next) {
@@ -112,9 +117,7 @@ export class SiteLinksController {
         where: { path: next }, select: { target: true },
       }))?.target;
     }
-    return this.prisma.siteLink.upsert({
-      where: { path }, create: { path, target }, update: { target },
-    });
+    return this.prisma.siteLink.update({ where: { path }, data: { target } });
   }
 
   @Delete('redirect')

@@ -47,13 +47,9 @@ export default function CreateUserPage() {
 
   const onSubmit = async (data: CreateUserFormInputs) => {
     try {
-      const fullName = data.surname
-        ? `${data.name} ${data.surname}`.trim()
-        : data.name;
-
       if (data.avatar) {
         const formData = new FormData();
-        formData.append("name", fullName);
+        formData.append("name", data.name);
         if (data.surname) formData.append("surname", data.surname);
         if (data.position) formData.append("position", data.position);
         if (data.nameEn) formData.append("nameEn", data.nameEn);
@@ -71,10 +67,7 @@ export default function CreateUserPage() {
           router.refresh();
         }
       } else {
-        const payload: any = {
-          ...data,
-          name: fullName,
-        };
+        const payload: any = { ...data };
         delete payload.avatar;
 
         const response = await api.post("/auth/register", payload);

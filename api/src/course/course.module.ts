@@ -1,3 +1,4 @@
+import { OptionalJwtAuthGuard } from '../guards/optional-jwt-auth.guard';
 import { Module } from '@nestjs/common';
 import { CourseService } from './course.service';
 import { CourseController } from './course.controller';
@@ -26,6 +27,6 @@ import { extname } from 'path';
     }),
   ],
   controllers: [CourseController],
-  providers: [CourseService],
+  providers: [CourseService, OptionalJwtAuthGuard],
 })
 export class CourseModule {}

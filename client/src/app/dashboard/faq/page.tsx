@@ -68,12 +68,9 @@ export default function FaqDashboardPage() {
   useEffect(() => {
     const loadCourses = async () => {
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/courses?limit=1000&page=1&sortOrder=desc&includeUnpublished=true`,
-          { cache: "no-store", credentials: "include" }
-        );
-        if (!res.ok) return;
-        const data = await res.json();
+        const { data } = await api.get("/courses", {
+          params: { limit: 1000, page: 1, sortOrder: "desc", includeUnpublished: true },
+        });
         const items = Array.isArray(data?.items) ? data.items : [];
         const mapped = items
           .map((item: any) => {

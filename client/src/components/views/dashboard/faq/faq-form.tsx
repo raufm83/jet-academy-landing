@@ -1,4 +1,5 @@
 "use client";
+import api from "@/utils/api/axios";
 
 import { STATIC_PAGE_META_KEYS } from "@/data/page-meta-keys";
 import {
@@ -63,12 +64,9 @@ export default function FaqForm({
     const loadCourses = async () => {
       try {
         /** Admin siyahısı üçün həm aktiv, həm də deaktiv kurslar görünməlidir. */
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/courses?limit=1000&page=1&sortOrder=desc&includeUnpublished=true`,
-          { cache: "no-store", credentials: "include" }
-        );
-        if (!res.ok) return;
-        const data = await res.json();
+        const { data } = await api.get("/courses", {
+          params: { limit: 1000, page: 1, sortOrder: "desc", includeUnpublished: true },
+        });
         const items = Array.isArray(data?.items) ? data.items : [];
         const mapped = items
           .map((item: any) => {
