@@ -33,7 +33,7 @@ export default function TeachersSection({
   if (activeTeachers.length === 0) return null;
 
   return (
-    <section className="mt-10 md:mt-20 relative select-none w-full overflow-hidden">
+    <section className="mt-10 md:mt-20 relative w-full overflow-hidden">
       <SectionTitle title={title} description={description} />
 
       <div className="py-8 4xl:py-12">
